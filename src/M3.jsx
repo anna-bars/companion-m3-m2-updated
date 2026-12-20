@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { useRive, Layout, Fit, Alignment } from '@rive-app/react-webgl2'
 import { useInput, startRandomBlink } from './riveInputs.js'
+import { useRivBuffer } from './protectedRiv.js'
 
 import foxWalk from './assets/m3/lila-side-walking.riv'
 import dragonWalk from './assets/m3/dragon-side-walking.riv'
@@ -100,17 +101,21 @@ export function WalkStage({ tabs, view, onSelectView, companion, onSelectCompani
 
 function WalkerRive({ companion, size, blinkRef, controls }) {
   const [failed, setFailed] = useState(false)
-  const { rive, RiveComponent } = useRive({
-    src: companion.src,
-    artboard: companion.artboard,
-    stateMachines: companion.stateMachine,
-    autoplay: true,
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-    // The shared offscreen renderer (the React default) drops the hair and ears of the walking
-    // files. Rendering straight to the canvas draws them correctly.
-    useOffscreenRenderer: false,
-    onLoadError: () => setFailed(true),
-  })
+  const { buffer, error: loadError } = useRivBuffer(companion.src)
+  useEffect(() => { if (loadError) setFailed(true) }, [loadError])
+  const { rive, RiveComponent } = useRive(
+    buffer && {
+      buffer,
+      artboard: companion.artboard,
+      stateMachines: companion.stateMachine,
+      autoplay: true,
+      layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
+      // The shared offscreen renderer (the React default) drops the hair and ears of the walking
+      // files. Rendering straight to the canvas draws them correctly.
+      useOffscreenRenderer: false,
+      onLoadError: () => setFailed(true),
+    },
+  )
   const blinkInput = useInput(rive, companion.stateMachine, 'Blink')
   const { randomBlink, onBlink } = controls
 

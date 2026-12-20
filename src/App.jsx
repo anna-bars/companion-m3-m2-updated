@@ -7,6 +7,7 @@ import {
   EventType,
 } from '@rive-app/react-webgl2'
 import { useInput } from './riveInputs.js'
+import { useRivBuffer } from './protectedRiv.js'
 import { WalkStage, WalkPanel, StageTabs, M3_COMPANIONS } from './M3.jsx'
 
 import foxS1 from './assets/stage1/ART_Fox.riv'
@@ -144,14 +145,18 @@ function CharacterStage({ stage, character, tabs, view, size, onSelectSize, onSe
   const [modal, setModal] = useState(null) // 'compass' | 'mirror' | 'scroll' | null
   const [eventLog, setEventLog] = useState([])
 
-  const { rive, RiveComponent } = useRive({
-    src: character.src,
-    artboard: character.artboard,
-    stateMachines: character.stateMachine,
-    autoplay: true,
-    layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
-    onLoadError: () => setArtboardMissing(true),
-  })
+  const { buffer, error: loadError } = useRivBuffer(character.src)
+  useEffect(() => { if (loadError) setArtboardMissing(true) }, [loadError])
+  const { rive, RiveComponent } = useRive(
+    buffer && {
+      buffer,
+      artboard: character.artboard,
+      stateMachines: character.stateMachine,
+      autoplay: true,
+      layout: new Layout({ fit: Fit.Contain, alignment: Alignment.Center }),
+      onLoadError: () => setArtboardMissing(true),
+    },
+  )
 
   // Case-insensitive lookup: the Stage 3 Fox / Bear files use `LaunchCompass` etc. (capital L).
   const sm = character.stateMachine
